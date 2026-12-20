@@ -42,4 +42,4 @@ jobs:
             exit 0
           fi
           git commit -m "chore: actualizar datos.json diario"
-          git push origin HEAD:principal
+          git push origin HEAD:main
