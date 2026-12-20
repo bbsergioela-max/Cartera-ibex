@@ -22,7 +22,49 @@
       --blue: #3b82f6;
       --amber: #f59e0b;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; }<script>
+async function cargarDatosIbex() {
+  const estado = document.getElementById("estado-ibex");
+  const lista = document.getElementById("lista-ibex");
+
+  try {
+    const res = await fetch(`./data/datos.json?t=${Date.now()}`, {
+      cache: "no-store"
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const data = await res.json();
+    const fecha = new Date(data.actualizado_utc).toLocaleString("es-ES");
+    const idx = data.indice_datos;
+    const idxTexto = idx && idx.precio != null
+      ? ` (${idx.precio} · ${idx.variacion_pct ?? 0}%)`
+      : "";
+
+    if (estado) {
+      estado.textContent = `${data.indice}${idxTexto} · Actualizado: ${fecha}`;
+    }
+
+    if (lista) {
+      lista.innerHTML = "";
+      for (const item of data.posiciones || []) {
+        const li = document.createElement("li");
+        if (item.error) {
+          li.textContent = `${item.ticker}: sin dato`;
+        } else {
+          li.textContent = `${item.ticker}: ${item.precio} ${item.moneda || "EUR"} (${item.variacion_pct ?? 0}%)`;
+        }
+        lista.appendChild(li);
+      }
+    }
+  } catch (err) {
+    if (estado) estado.textContent = "No se pudieron cargar los datos.";
+    console.error(err);
+  }
+}
+
+cargarDatosIbex();
+</script>
+
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
