@@ -1,8 +1,8 @@
+
 name: Actualizar datos diarios
 
 on:
   schedule:
-    # 17:00 UTC = 18:00 CET (en horario de verano en España son 19:00 CEST)
     - cron: "0 17 * * 1-5"
   workflow_dispatch: {}
 
@@ -21,18 +21,59 @@ jobs:
           mkdir -p data
           python3 - <<'EOF'
           import json
+          import urllib.parse
+          import urllib.request
           from datetime import datetime, timezone
+
+          TICKERS = ["IAG.MC", "MTS.MC", "SAN.MC"]
+
+          def fetch_quote(symbol):
+              url = (
+                  "https://query1.finance.yahoo.com/v8/finance/chart/"
+                  + urllib.parse.quote(symbol)
+                  + "?range=1d&interval=1d"
+              )
+              req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  raw = json.loads(resp.read().decode("utf-8"))
+              meta = raw["chart"]["result"][0]["meta"]
+              precio = meta.get("regularMarketPrice")
+              previo = meta.get("chartPreviousClose") or meta.get("previousClose")
+              variacion_pct = None
+              if precio is not None and previo:
+                  variacion_pct = round(((precio - previo) / previo) * 100, 2)
+              return {
+                  "ticker": symbol,
+                  "nombre": meta.get("shortName") or symbol,
+                  "precio": precio,
+                  "variacion_pct": variacion_pct,
+                  "moneda": meta.get("currency", "EUR"),
+              }
+
+          try:
+              indice_datos = fetch_quote("^IBEX")
+          except Exception as e:
+              indice_datos = {"ticker": "^IBEX", "error": str(e)}
+
+          posiciones = []
+          for t in TICKERS:
+              try:
+                  posiciones.append(fetch_quote(t))
+              except Exception as e:
+                  posiciones.append({"ticker": t, "error": str(e)})
 
           payload = {
               "actualizado_utc": datetime.now(timezone.utc).isoformat(),
               "indice": "IBEX 35",
-              "posiciones": []
+              "indice_datos": indice_datos,
+              "posiciones": posiciones,
           }
+
           with open("data/datos.json", "w", encoding="utf-8") as f:
               json.dump(payload, f, ensure_ascii=False, indent=2)
           EOF
 
-      - name: Guardar cambios en principal
+      - name: Guardar cambios en main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
