@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Cartera Ibex & IRPF Pro</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #171a21;
+      --card-2: #1f242e;
+      --border: #2a313f;
+      --text: #e8ecf2;
+      --muted: #94a0b8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 1.45rem; }
+    .subtitle { color: var(--muted); font-size: 0.88rem; }
+    .grid { display: grid; gap: 14px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 1.05rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); }
+    .kpi-val { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .warn { color: var(--amber); }
+    form.form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    button.secondary { background: var(--card-2); border: 1px solid var(--border); color: var(--text); }
+    button.danger { background: #7f1d1d; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+    th:first-child, td:first-child,
+    th:nth-child(2), td:nth-child(2),
+    th:nth-child(3), td:nth-child(3) { text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+    }
+    .b-buy { background: rgba(59,130,246,0.18); color: #93c5fd; }
+    .b-sell { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .b-div { background: rgba(34,197,94,0.18); color: #86efac; }
+    .b-cus { background: rgba(245,158,11,0.18); color: #fcd34d; }
+    .note {
+      background: rgba(59,130,246,0.1);
+      border-left: 3px solid var(--blue);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-top: 10px;
+    }
+    .alert-box {
+      background: rgba(245,158,11,0.12);
+      border-left: 3px solid var(--amber);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      margin-top: 10px;
+    }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .bar-track {
+      height: 8px; background: var(--card-2); border-radius: 999px; position: relative; margin: 6px 0;
+    }
+    .bar-marker {
+      position: absolute; top: -3px; width: 14px; height: 14px; border-radius: 50%;
+      background: var(--blue); border: 2px solid #fff; transform: translateX(-50%);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Mi Cartera Ibex &amp; IRPF Pro</h1>
+      <div class="subtitle">FIFO consolidado (Bankinter + ING) · Base del ahorro España 2026 · Guardado local en tu navegador</div>
+    </div>
+    <div class="actions-row">
+      <button class="secondary" onclick="exportJSON()">Exportar JSON</button>
+      <button class="secondary" onclick="resetDefaults()">Restaurar datos 2026</button>
+    </div>
+  </header>
+
+  <div class="grid grid-4" id="kpi-grid"></div>
+
+  <div class="card">
+    <h2>Añadir operación</h2>
+    <form class="form-grid" id="op-form" onsubmit="addOp(event)">
+      <div>
+        <label>Fecha</label>
+        <input type="date" id="f-date" value="2026-12-20" required />
+      </div>
+      <div>
+        <label>Tipo</label>
+        <select id="f-type">
+          <option value="compra">Compra</option>
+          <option value="venta">Venta</option>
+          <option value="dividendo">Dividendo</option>
+          <option value="custodia">Custodia / Gasto</option>
+        </select>
+      </div>
+      <div>
+        <label>Valor</label>
+        <input type="text" id="f-ticker" placeholder="IAG, MTS, BBVA, SAN" required />
+      </div>
+      <div>
+        <label>Nº acciones</label>
+        <input type="number" step="0.01" id="f-shares" placeholder="100" value="1" required />
+      </div>
+      <div>
+        <label>Precio / Bruto (€)</label>
+        <input type="number" step="0.0001" id="f-price" placeholder="5.456" required />
+      </div>
+      <div>
+        <label>Comisión / Retención (€)</label>
+        <input type="number" step="0.01" id="f-fee" value="0" />
+      </div>
+      <div>
+        <label>Cuenta</label>
+        <select id="f-account">
+          <option value="Bankinter">Bankinter</option>
+          <option value="ING">ING</option>
+          <option value="Otra">Otra</option>
+        </select>
+      </div>
+      <div>
+        <button type="submit">Añadir</button>
+      </div>
+    </form>
+    <div class="note">
+      <strong>Tip:</strong> Para <em>Dividendo</em> pon <code>1</code> en Nº acciones, el importe bruto total en <em>Precio</em> y la retención en <em>Comisión</em>. Para <em>Custodia / Gasto</em> pon <code>1</code> acción y el importe del gasto en <em>Precio</em>.
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <h2>Cartera actual (coste FIFO)</h2>
+      <div id="positions-container"></div>
+    </div>
+    <div class="card">
+      <h2>Simulador de venta parcial e IRPF</h2>
+      <div class="form-grid">
+        <div>
+          <label>Valor a simular</label>
+          <select id="sim-ticker" onchange="renderAll()"></select>
+        </div>
+        <div>
+          <label>Acciones a vender</label>
+          <input type="number" id="sim-shares" value="0" min="0" oninput="renderAll()" />
+        </div>
+        <div>
+          <label>Precio venta (€)</label>
+          <input type="number" step="0.001" id="sim-price" oninput="renderAll()" />
+        </div>
+        <div>
+          <label>Comisión venta (€)</label>
+          <input type="number" step="0.01" id="sim-fee" value="8" oninput="renderAll()" />
+        </div>
+      </div>
+      <div id="sim-output" style="margin-top:12px;"></div>
+      <div id="wash-sale-warning"></div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <h2>Gráfico mensual 2026</h2>
+      <canvas id="monthlyChart" height="170"></canvas>
+    </div>
+    <div class="card">
+      <h2>Resumen por mes (2026)</h2>
+      <div class="table-wrap">
+        <table id="monthly-table">
+          <thead>
+            <tr><th>Mes</th><th>Comprado</th><th>Vendido</th><th>Resultado</th><th>Dividendos</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Ventas realizadas (FIFO)</h2>
+    <div class="table-wrap">
+      <table id="sales-table">
+        <thead>
+          <tr><th>Fecha</th><th>Valor</th><th>Acc.</th><th>Venta neta</th><th>Coste FIFO</th><th>Resultado</th><th>Cuenta</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Historial de operaciones</h2>
+    <div class="table-wrap">
+      <table id="ops-table">
+        <thead>
+          <tr><th>Fecha</th><th>Tipo</th><th>Valor</th><th>Acc.</th><th>Precio / Bruto</th><th>Com. / Ret.</th><th>Cuenta</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Copia de seguridad (JSON)</h2>
+    <textarea id="json-box" rows="4" placeholder="Pega aquí tu JSON exportado para restaurar..."></textarea>
+    <div class="actions-row">
+      <button onclick="importJSON()">Importar JSON</button>
+      <button class="secondary" onclick="exportJSON()">Generar JSON en caja</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_OPS = [
+  { date: "2021-01-05", type: "compra", ticker: "IAG", shares: 8680, price: 4.29, fee: 0, account: "ING" },
+  { date: "2025-11-07", type: "compra", ticker: "IAG", shares: 4200, price: 4.279, fee: 43.94, account: "Bankinter" },
+  { date: "2026-01-08", type: "compra", ticker: "MTS", shares: 1500, price: 39.88, fee: 8, account: "Bankinter" },
+  { date: "2026-01-09", type: "venta", ticker: "MTS", shares: 750, price: 40.50, fee: 8, account: "Bankinter" },
+  { date: "2026-01-09", type: "venta", ticker: "MTS", shares: 750, price: 40.45, fee: 8, account: "Bankinter" },
+  { date: "2026-01-12", type: "compra", ticker: "IAG", shares: 4000, price: 4.74, fee: 45.92, account: "Bankinter" },
+  { date: "2026-02-05", type: "compra", ticker: "BBVA", shares: 1500, price: 20.08, fee: 68.24, account: "Bankinter" },
+  { date: "2026-02-06", type: "venta", ticker: "BBVA", shares: 1500, price: 20.30, fee: 8, account: "Bankinter" },
+  { date: "2026-06-29", type: "dividendo", ticker: "IAG", shares: 1, price: 410.00, fee: 77.90, account: "Bankinter" },
+  { date: "2026-06-29", type: "custodia", ticker: "IAG", shares: 1, price: 1.45, fee: 0, account: "Bankinter" },
+  { date: "2026-06-29", type: "dividendo", ticker: "IAG", shares: 1, price: 434.00, fee: 82.46, account: "ING" },
+  { date: "2026-12-07", type: "dividendo", ticker: "IAG", shares: 1, price: 434.60, fee: 82.57, account: "Bankinter" },
+  { date: "2026-12-07", type: "custodia", ticker: "IAG", shares: 1, price: 1.45, fee: 0, account: "Bankinter" },
+  { date: "2026-12-07", type: "dividendo", ticker: "IAG", shares: 1, price: 460.04, fee: 87.41, account: "ING" },
+  { date: "2026-12-16", type: "compra", ticker: "MTS", shares: 800, price: 52.20, fee: 8, account: "Bankinter" }
+];
+
+const DEFAULT_META = {
+  IAG: { price: 5.456, sup: 5.18, res: 5.47 },
+  MTS: { price: 53.44, sup: 50.43, res: 53.68 },
+  BBVA: { price: 20.30, sup: 19.50, res: 21.00 }
+};
+
+let ops = JSON.parse(localStorage.getItem("ibex_ops_v1")) || DEFAULT_OPS;
+let meta = JSON.parse(localStorage.getItem("ibex_meta_v1")) || DEFAULT_META;
+let chartInstance = null;
+
+function save() {
+  localStorage.setItem("ibex_ops_v1", JSON.stringify(ops));
+  localStorage.setItem("ibex_meta_v1", JSON.stringify(meta));
+}
+
+function fmt(n) {
+  return n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+}
+
+function irpfSpain(base) {
+  if (base <= 0) return 0;
+  let tax = 0;
+  const brackets = [
+    [6000, 0.19],
+    [44000, 0.21],
+    [150000, 0.23],
+    [100000, 0.27],
+    [Infinity, 0.28]
+  ];
+  let rem = base;
+  for (const [size, rate] of brackets) {
+    const slice = Math.min(rem, size);
+    tax += slice * rate;
+    rem -= slice;
+    if (rem <= 0) break;
+  }
+  return tax;
+}
+
+function computeFIFO() {
+  const sorted = [...ops].sort((a, b) => a.date.localeCompare(b.date));
+  const lots = {};
+  const sales = [];
+  let divGross = 0, divTax = 0, custody = 0;
+  const monthly = Array.from({ length: 12 }, () => ({ buy: 0, sell: 0, pnl: 0, div: 0 }));
+
+  for (const op of sorted) {
+    const yr = parseInt(op.date.slice(0, 4), 10);
+    const mo = parseInt(op.date.slice(5, 7), 10) - 1;
+    if (op.type === "compra") {
+      if (!lots[op.ticker]) lots[op.ticker] = [];
+      const costTotal = op.shares * op.price + op.fee;
+      lots[op.ticker].push({ date: op.date, shares: op.shares, unitCost: costTotal / op.shares });
+      if (yr === 2026) monthly[mo].buy += costTotal;
+    } else if (op.type === "venta") {
+      let rem = op.shares;
+      let cost = 0;
+      const q = lots[op.ticker] || [];
+      while (rem > 0 && q.length > 0) {
+        const l = q[0];
+        const take = Math.min(rem, l.shares);
+        cost += take * l.unitCost;
+        l.shares -= take;
+        rem -= take;
+        if (l.shares <= 1e-6) q.shift();
+      }
+      const net = op.shares * op.price - op.fee;
+      const pnl = net - cost;
+      sales.push({ ...op, net, cost, pnl });
+      if (yr === 2026) {
+        monthly[mo].sell += net;
+        monthly[mo].pnl += pnl;
+      }
+    } else if (op.type === "dividendo" && yr === 2026) {
+      divGross += op.price;
+      divTax += op.fee;
+      monthly[mo].div += op.price;
+    } else if (op.type === "custodia" && yr === 2026) {
+      custody += op.price;
+    }
+  }
+
+  const positions = {};
+  for (const [tk, q] of Object.entries(lots)) {
+    const shares = q.reduce((s, l) => s + l.shares, 0);
+    const cost = q.reduce((s, l) => s + l.shares * l.unitCost, 0);
+    if (shares > 1e-6) positions[tk] = { ticker: tk, shares, cost, avg: cost / shares, lots: q };
+  }
+  return { positions, sales, divGross, divTax, custody, monthly };
+}
+
+function addOp(e) {
+  e.preventDefault();
+  const op = {
+    date: document.getElementById("f-date").value,
+    type: document.getElementById("f-type").value,
+    ticker: document.getElementById("f-ticker").value.trim().toUpperCase(),
+    shares: parseFloat(document.getElementById("f-shares").value),
+    price: parseFloat(document.getElementById("f-price").value),
+    fee: parseFloat(document.getElementById("f-fee").value) || 0,
+    account: document.getElementById("f-account").value
+  };
+  ops.push(op);
+  if (!meta[op.ticker] && op.type === "compra") meta[op.ticker] = { price: op.price, sup: 0, res: 0 };
+  save();
+  renderAll();
+}
+
+function delOp(idx) {
+  ops.splice(idx, 1);
+  save();
+  renderAll();
+}
+
+function updateMeta(tk, field, val) {
+  if (!meta[tk]) meta[tk] = { price: 0, sup: 0, res: 0 };
+  meta[tk][field] = parseFloat(val) || 0;
+  save();
+  renderAll();
+}
+
+function exportJSON() {
+  const txt = JSON.stringify({ ops, meta }, null, 2);
+  document.getElementById("json-box").value = txt;
+}
+
+function importJSON() {
+  try {
+    const data = JSON.parse(document.getElementById("json-box").value);
+    if (Array.isArray(data.ops)) ops = data.ops;
+    if (data.meta) meta = data.meta;
+    save();
+    renderAll();
+    alert("Datos importados correctamente.");
+  } catch (err) {
+    alert("JSON no válido.");
+  }
+}
+
+function resetDefaults() {
+  if (confirm("¿Restaurar tus 15 operaciones originales de Bankinter + ING?")) {
+    ops = JSON.parse(JSON.stringify(DEFAULT_OPS));
+    meta = JSON.parse(JSON.stringify(DEFAULT_META));
+    save();
+    renderAll();
+  }
+}
+
+function renderAll() {
+  const { positions, sales, divGross, divTax, custody, monthly } = computeFIFO();
+  const realized2026 = sales.filter(s => s.date.startsWith("2026")).reduce((s, x) => s + x.pnl, 0);
+  let totalVal = 0, totalCost = 0;
+  Object.values(positions).forEach(p => {
+    const m = meta[p.ticker] || { price: p.avg };
+    totalVal += p.shares * m.price;
+    totalCost += p.cost;
+  });
+  const unrealized = totalVal - totalCost;
+  const baseHoy = Math.max(0, realized2026 + divGross - custody);
+  const irpfHoy = irpfSpain(baseHoy);
+  const pendingHoy = irpfHoy - divTax;
+  const baseSellAll = Math.max(0, baseHoy + unrealized - 16);
+  const irpfSellAll = irpfSpain(baseSellAll) - divTax;
+
+  document.getElementById("kpi-grid").innerHTML = `
+    <div class="card"><div class="kpi-label">Valor cartera hoy</div><div class="kpi-val">${fmt(totalVal)}</div><div class="subtitle">Coste: ${fmt(totalCost)}</div></div>
+    <div class="card"><div class="kpi-label">Plusvalía latente</div><div class="kpi-val ${unrealized>=0?'pos':'neg'}">${fmt(unrealized)}</div><div class="subtitle">${totalCost?((unrealized/totalCost)*100).toFixed(2):0}% sobre coste</div></div>
+    <div class="card"><div class="kpi-label">IRPF pendiente hoy</div><div class="kpi-val warn">${fmt(pendingHoy)}</div><div class="subtitle">Base: ${fmt(baseHoy)} | Ret: ${fmt(divTax)}</div></div>
+    <div class="card"><div class="kpi-label">A pagar si vendes todo</div><div class="kpi-val neg">${fmt(irpfSellAll)}</div><div class="subtitle">Estimado con com. 16 €</div></div>
+  `;
+
+  const posDiv = document.getElementById("positions-container");
+  const simSel = document.getElementById("sim-ticker");
+  const currentSim = simSel.value;
+  simSel.innerHTML = "";
+  posDiv.innerHTML = Object.values(positions).map(p => {
+    const m = meta[p.ticker] || { price: p.avg, sup: 0, res: 0 };
+    const val = p.shares * m.price;
+    const pnl = val - p.cost;
+    const pct = p.cost ? (pnl / p.cost) * 100 : 0;
+    const range = (m.res > m.sup && m.sup > 0) ? Math.min(100, Math.max(0, ((m.price - m.sup) / (m.res - m.sup)) * 100)) : 50;
+    const opt = document.createElement("option");
+    opt.value = p.ticker; opt.textContent = `${p.ticker} (${p.shares} acc.)`;
+    simSel.appendChild(opt);
+    return `
+      <div style="border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between;">
+          <strong>${p.ticker} · ${p.shares.toLocaleString("es-ES")} acc.</strong>
+          <span class="${pnl>=0?'pos':'neg'}"><strong>${fmt(pnl)} (${pct.toFixed(1)}%)</strong></span>
+        </div>
+        <div class="subtitle">Coste FIFO: ${fmt(p.cost)} (medio ${p.avg.toFixed(3)} €) · Valor: ${fmt(val)}</div>
+        <div class="form-grid" style="margin-top:6px;">
+          <div><label>Precio hoy (€)</label><input type="number" step="0.001" value="${m.price}" onchange="updateMeta('${p.ticker}','price',this.value)"/></div>
+          <div><label>Soporte (€)</label><input type="number" step="0.01" value="${m.sup}" onchange="updateMeta('${p.ticker}','sup',this.value)"/></div>
+          <div><label>Resistencia (€)</label><input type="number" step="0.01" value="${m.res}" onchange="updateMeta('${p.ticker}','res',this.value)"/></div>
+        </div>
+        <div class="bar-track"><div class="bar-marker" style="left:${range}%"></div></div>
+      </div>
+    `;
+  }).join("") || "<p class='subtitle'>Sin posiciones abiertas.</p>";
+
+  if (currentSim && positions[currentSim]) simSel.value = currentSim;
+  const simTk = simSel.value;
+  if (simTk && positions[simTk]) {
+    const sp = document.getElementById("sim-price");
+    if (!sp.value) sp.value = (meta[simTk] ? meta[simTk].price : positions[simTk].avg);
+    const sh = Math.min(positions[simTk].shares, parseFloat(document.getElementById("sim-shares").value) || 0);
+    const px = parseFloat(sp.value) || 0;
+    const fee = parseFloat(document.getElementById("sim-fee").value) || 0;
+    let rem = sh, simCost = 0;
+    for (const l of positions[simTk].lots) {
+      const take = Math.min(rem, l.shares);
+      simCost += take * l.unitCost;
+      rem -= take;
+      if (rem <= 0) break;
+    }
+    const simNet = sh * px - fee;
+    const simPnl = sh > 0 ? simNet - simCost : 0;
+    const newBase = Math.max(0, baseHoy + simPnl);
+    const extraTax = irpfSpain(newBase) - irpfHoy;
+    document.getElementById("sim-output").innerHTML = `
+      <div class="note">
+        <strong>Resultado simulado (${sh} ${simTk}):</strong> Plusvalía/minusvalía <strong class="${simPnl>=0?'pos':'neg'}">${fmt(simPnl)}</strong> ·
+        Impacto IRPF estimado: <strong>${fmt(extraTax)}</strong> ·
+        Nueva base del ahorro: <strong>${fmt(newBase)}</strong>
+      </div>
+    `;
+    const recentBuy = ops.some(o => o.ticker === simTk && o.type === "compra" && (new Date("2026-12-20") - new Date(o.date)) / 86400000 <= 60);
+    document.getElementById("wash-sale-warning").innerHTML = (simPnl < 0 && recentBuy)
+      ? `<div class="alert-box"><strong>Aviso regla de los 2 meses:</strong> tienes compras de <b>${simTk}</b> en los últimos 60 días. Si vendes con pérdidas, podrían quedar bloqueadas temporalmente hasta vender las recompradas.</div>`
+      : "";
+  }
+
+  const months = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+  document.querySelector("#monthly-table tbody").innerHTML = monthly.map((m, i) => `
+    <tr>
+      <td>${months[i]}</td>
+      <td>${fmt(m.buy)}</td>
+      <td>${fmt(m.sell)}</td>
+      <td class="${m.pnl>0?'pos':m.pnl<0?'neg':''}">${fmt(m.pnl)}</td>
+      <td>${fmt(m.div)}</td>
+    </tr>
+  `).join("");
+
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(document.getElementById("monthlyChart"), {
+    type: "bar",
+    data: {
+      labels: months,
+      datasets: [
+        { label: "Comprado (€)", data: monthly.map(m => m.buy), backgroundColor: "#3b82f6" },
+        { label: "Resultado ventas (€)", data: monthly.map(m => m.pnl), backgroundColor: "#22c55e" }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: "#cbd5e1" } } },
+      scales: {
+        x: { ticks: { color: "#94a0b8" }, grid: { color: "#1f242e" } },
+        y: { ticks: { color: "#94a0b8" }, grid: { color: "#1f242e" } }
+      }
+    }
+  });
+
+  document.querySelector("#sales-table tbody").innerHTML = sales.map(s => `
+    <tr>
+      <td>${s.date}</td><td>${s.ticker}</td><td>${s.shares}</td>
+      <td>${fmt(s.net)}</td><td>${fmt(s.cost)}</td>
+      <td class="${s.pnl>=0?'pos':'neg'}">${fmt(s.pnl)}</td><td>${s.account}</td>
+    </tr>
+  `).join("");
+
+  document.querySelector("#ops-table tbody").innerHTML = ops.map((o, idx) => {
+    const bc = o.type === "compra" ? "b-buy" : o.type === "venta" ? "b-sell" : o.type === "dividendo" ? "b-div" : "b-cus";
+    return `
+      <tr>
+        <td>${o.date}</td>
+        <td><span class="badge ${bc}">${o.type}</span></td>
+        <td>${o.ticker}</td>
+        <td>${o.shares}</td>
+        <td>${o.price.toFixed(o.type==='compra'||o.type==='venta'?3:2)} €</td>
+        <td>${fmt(o.fee)}</td>
+        <td>${o.account}</td>
+        <td><button class="danger" style="padding:3px 7px;font-size:0.72rem;" onclick="delOp(${idx})">✕</button></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+renderAll();
+</script>
+</body>
+</html>
