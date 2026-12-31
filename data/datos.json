@@ -1,33 +1,33 @@
 {
-  "actualizado_utc": "2026-12-30T21:00:25.964287+00:00",
+  "actualizado_utc": "2026-12-31T17:31:36.924549+00:00",
   "indice": "IBEX 35",
   "indice_datos": {
     "ticker": "^IBEX",
     "nombre": "IBEX 35",
-    "precio": 19568.1,
-    "variacion_pct": 0.08,
+    "precio": 19522.1,
+    "variacion_pct": -0.24,
     "moneda": "EUR"
   },
   "posiciones": [
     {
       "ticker": "IAG.MC",
       "nombre": "INTL CONSOLIDATED AIRLINES GROU",
-      "precio": 5.55,
-      "variacion_pct": 1.5,
+      "precio": 5.506,
+      "variacion_pct": -0.79,
       "moneda": "EUR"
     },
     {
       "ticker": "MTS.MC",
       "nombre": "ARCELORMITTAL SA",
-      "precio": 57.58,
-      "variacion_pct": 0.35,
+      "precio": 57.26,
+      "variacion_pct": -0.56,
       "moneda": "EUR"
     },
     {
       "ticker": "SAN.MC",
       "nombre": "BANCO SANTANDER S.A.",
-      "precio": 10.798,
-      "variacion_pct": 0.22,
+      "precio": 10.78,
+      "variacion_pct": -0.17,
       "moneda": "EUR"
     }
   ]
